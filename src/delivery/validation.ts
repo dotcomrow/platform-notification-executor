@@ -3,7 +3,7 @@ import { asRecord, JsonRecord } from "../lib/json.js";
 import { DeliveryRequest } from "./types.js";
 
 const channelSchema = z.enum(["in_app", "browser_push", "mobile_push", "email", "sms", "voice", "webhook"]);
-const jsonRecordSchema = z.record(z.unknown()).default({});
+const jsonRecordSchema = z.record(z.string(), z.unknown()).default({});
 const optionalTextSchema = z.preprocess(
   (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
   z.string().trim().min(1).optional()
