@@ -133,6 +133,12 @@ connection settings are configured with environment variables:
 - `EMAIL_FROM`
 - `EMAIL_REPLY_TO`
 
+In provider mode, `/readyz` resolves the SMTP configuration before reporting
+ready. Authenticated operators can also use `GET /internal/providers/health`
+for a redacted capability summary; it never returns credentials. Browser push
+and email report their configured state independently, while SMS remains
+explicitly unconfigured until a provider is added.
+
 ## Configuration
 
 Important environment variables:

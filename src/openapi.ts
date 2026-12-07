@@ -75,6 +75,16 @@ export const openApiSpec = {
         }
       }
     },
+    "/internal/providers/health": {
+      get: {
+        operationId: "getNotificationProviderHealth",
+        summary: "Return redacted notification provider configuration health.",
+        responses: {
+          "200": { description: "Provider configuration summary without credentials." },
+          "503": { description: "A provider configuration could not be resolved." }
+        }
+      }
+    },
     "/internal/notifications/{id}/deliveries": {
       post: {
         summary: "Execute one channel delivery attempt.",

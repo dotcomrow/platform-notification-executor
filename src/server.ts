@@ -8,6 +8,7 @@ import { enforceInternalAuth } from "./auth/internal-auth.js";
 import { resolveInternalToken } from "./lib/vault.js";
 import { asRecord, redactJsonRecord, truncate } from "./lib/json.js";
 import { resolveBrowserPushConfig } from "./delivery/browser-push.js";
+import { emailProviderConfigurationSummary } from "./delivery/email.js";
 import { executeDelivery } from "./delivery/execute-delivery.js";
 import { parseDeliveryRequest } from "./delivery/validation.js";
 import { openApiSpec } from "./openapi.js";
@@ -40,6 +41,7 @@ app.get("/readyz", async (_req, res) => {
     }
     if (config.executorMode === "provider") {
       await resolveBrowserPushConfig();
+      await emailProviderConfigurationSummary();
     }
     res.status(200).json({
       ok: true,
@@ -54,6 +56,24 @@ app.get("/readyz", async (_req, res) => {
       reason: "executor_dependency_failed",
       error: error instanceof Error ? truncate(error.message, 500) : "Unknown readiness error"
     });
+  }
+});
+
+app.get("/internal/providers/health", async (req, res, next) => {
+  try {
+    await enforceInternalAuth(req);
+    const email = await emailProviderConfigurationSummary();
+    res.status(200).json({
+      ok: email.ok === true,
+      mode: config.executorMode,
+      providers: {
+        email,
+        browser_push: { ok: true, provider_key: "web-push:browser_push" },
+        sms: { ok: false, configured: false, reason: "provider_not_configured" }
+      }
+    });
+  } catch (error) {
+    next(error);
   }
 });
 
