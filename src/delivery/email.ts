@@ -95,6 +95,26 @@ export async function resolveEmailSmtpConfig(): Promise<EmailSmtpConfig> {
   return emailSmtpConfigCache;
 }
 
+export async function emailProviderConfigurationSummary(): Promise<Record<string, unknown>> {
+  const value = await resolveEmailSmtpConfig();
+  const domain = (address: string): string | null => {
+    const at = address.lastIndexOf("@");
+    return at >= 0 && at < address.length - 1 ? address.slice(at + 1).toLowerCase() : null;
+  };
+  return {
+    ok: Boolean(value.host && value.from),
+    provider_key: "smtp:default",
+    host: value.host,
+    port: value.port,
+    secure: value.secure,
+    authentication_configured: Boolean(value.username && value.password),
+    from_configured: Boolean(value.from),
+    from_domain: domain(value.from),
+    reply_to_configured: Boolean(value.replyTo),
+    reply_to_domain: value.replyTo ? domain(value.replyTo) : null
+  };
+}
+
 function valueFromRecords(records: Array<JsonRecord | null | undefined>, keys: string[]): string {
   for (const record of records) {
     if (!record) {
