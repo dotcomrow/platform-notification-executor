@@ -200,6 +200,7 @@ spec:
     metadata:
       annotations:
         notification.suncoast.systems/redeploy-reason: "internal-rate-limit-skip-20260804"
+        platform.suncoast.systems/image-revision: "sha-0f030d11c6c6"
         reloader.stakater.com/auto: "true"
       labels:
         app: platform-notification-executor
@@ -222,7 +223,7 @@ spec:
             - name: vault-secrets
               mountPath: /vault-secrets
         - name: platform-notification-executor
-          image: "ghcr.io/dotcomrow/platform-notification-executor:sha-0f030d11c6c6"
+          image: "ghcr.io/dotcomrow/platform-notification-executor:latest"
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
