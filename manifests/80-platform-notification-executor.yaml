@@ -204,7 +204,7 @@ spec:
     metadata:
       annotations:
         notification.suncoast.systems/redeploy-reason: "internal-rate-limit-skip-20260804"
-        platform.suncoast.systems/image-revision: "sha-d4adc198ca3a"
+        platform.suncoast.systems/image-revision: "sha-f6ab71576d0d"
         reloader.stakater.com/auto: "true"
       labels:
         app: platform-notification-executor
