@@ -10,6 +10,7 @@ on:
       - "package-lock.json"
       - "tsconfig.json"
       - "src/**"
+      - "test/**"
       - ".github/workflows/build-platform-notification-executor.yml"
   workflow_dispatch:
 

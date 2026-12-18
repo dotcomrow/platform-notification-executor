@@ -1,9 +1,14 @@
+import { executeApnsDelivery } from "./apns.js";
 import { executeBrowserPushDelivery } from "./browser-push.js";
 import { executeEmailDelivery } from "./email.js";
 import type { DeliveryProvider } from "./provider.js";
 import { DeliveryRequest, DeliveryResult, NotificationChannel } from "./types.js";
 
 const BUILT_IN_PROVIDERS: DeliveryProvider[] = [
+  {
+    manifest: { providerKey: "apns:mobile_push", displayName: "Apple Push Notification service", channels: ["mobile_push"] },
+    execute: executeApnsDelivery
+  },
   {
     manifest: {
       providerKey: "web-push:browser_push",
