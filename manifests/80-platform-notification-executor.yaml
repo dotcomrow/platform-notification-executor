@@ -54,6 +54,10 @@ spec:
                 capabilities = ["read"]
               }
 
+              path "secret/data/platform-notification-apns-private-key" {
+                capabilities = ["read"]
+              }
+
               path "secret/data/cloudflare-smtp-secret" {
                 capabilities = ["read"]
               }
