@@ -1,3 +1,5 @@
+import { asRecord } from "../lib/json.js";
+import { executeFcmDelivery } from "./fcm.js";
 import { executeApnsDelivery } from "./apns.js";
 import { executeBrowserPushDelivery } from "./browser-push.js";
 import { executeEmailDelivery } from "./email.js";
@@ -5,6 +7,10 @@ import type { DeliveryProvider } from "./provider.js";
 import { DeliveryRequest, DeliveryResult, NotificationChannel } from "./types.js";
 
 const BUILT_IN_PROVIDERS: DeliveryProvider[] = [
+  {
+    manifest: { providerKey: "fcm:mobile_push", displayName: "Firebase Android Push", channels: ["mobile_push"] },
+    execute: executeFcmDelivery
+  },
   {
     manifest: { providerKey: "apns:mobile_push", displayName: "Apple Push Notification service", channels: ["mobile_push"] },
     execute: executeApnsDelivery
@@ -33,6 +39,8 @@ const DEFAULT_PROVIDER_KEYS: Partial<Record<NotificationChannel, string>> = {
 };
 
 export function deliveryProviderKey(input: DeliveryRequest): string {
+  if (input.channel === "mobile_push" && asRecord(input.recipient.data)?.native_installation_id
+      && (!input.provider_key || input.provider_key === "mobile_push")) return "fcm:mobile_push";
   return input.provider_key || DEFAULT_PROVIDER_KEYS[input.channel] || `${input.channel}:default`;
 }
 
