@@ -2,6 +2,7 @@ import { z } from "zod";
 import { asBoolean } from "./lib/json.js";
 
 const envSchema = z.object({
+  DIRECTUS_BASE_URL: z.string().default("http://directus-service.directus.svc.cluster.local:8055"),
   PORT: z.string().default("8080"),
   TRUST_PROXY_HOPS: z.string().default("1"),
   RATE_WINDOW_MS: z.string().default("60000"),
@@ -48,6 +49,7 @@ const envSchema = z.object({
 const parsed = envSchema.parse(process.env);
 
 export const config = {
+  directusBaseUrl: parsed.DIRECTUS_BASE_URL.replace(/\/+$/, ""),
   port: Math.max(1, Math.min(65535, Number(parsed.PORT) || 8080)),
   trustProxyHops: Math.max(0, Number(parsed.TRUST_PROXY_HOPS) || 1),
   rateWindowMs: Math.max(1000, Number(parsed.RATE_WINDOW_MS) || 60_000),
