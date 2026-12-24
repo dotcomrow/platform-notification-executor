@@ -1,7 +1,9 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { connect, type ClientHttp2Session } from "node:http2";
+import { z } from "zod";
 import { config } from "../config.js";
 import { asRecord, asString } from "../lib/json.js";
+import { httpJson } from "../lib/http.js";
 import { vaultValue } from "../lib/vault.js";
 import type { DeliveryRequest, DeliveryResult } from "./types.js";
 
@@ -32,13 +34,70 @@ export function signApnsToken(teamId: string, keyId: string, privateKey: string,
 async function authorization(): Promise<string> {
   if (providerToken && providerToken.expiresAt > Date.now()) return providerToken.value;
   tokenRefresh ??= (async () => {
-    const key = await vaultValue(config.apnsPrivateKeyVaultPath, "value");
+    const [key, teamId, keyId] = await Promise.all([
+      vaultValue(config.apnsPrivateKeyVaultPath, "value"),
+      config.apnsTeamId || vaultValue("secret/data/platform-notification-apns-team-id", "value"),
+      config.apnsKeyId || vaultValue("secret/data/platform-notification-apns-key-id", "value"),
+    ]);
     const now = Date.now();
-    const value = signApnsToken(config.apnsTeamId, config.apnsKeyId, key, now);
+    const value = signApnsToken(teamId.trim(), keyId.trim(), key, now);
     providerToken = { value, expiresAt: now + tokenLifetimeMs };
     return value;
   })().finally(() => { tokenRefresh = undefined; });
   return tokenRefresh;
+}
+
+const releaseChannel = z.enum(["preview", "production"]);
+const nativeRecipient = z.object({
+  native_installation_id: z.uuid(),
+  release_channel: releaseChannel,
+  signal_feedback: z.object({
+    kind: z.literal("signal_feedback"),
+    request_id: z.uuidv4(),
+    topic_id: z.string().regex(/^[1-9][0-9]{0,11}$/),
+    release_channel: releaseChannel,
+  }),
+});
+const appleEnrollment = z.object({
+  provider: z.literal("apns"),
+  release_channel: releaseChannel,
+  apns_device_token: z.string().regex(/^(?:[a-f0-9]{2}){16,256}$/),
+  last_seen_at: z.iso.datetime({ offset: true }),
+});
+
+export function nativeAppleFeedback(input: DeliveryRequest, record: unknown, now = Date.now()): DeliveryRequest {
+  const recipient = nativeRecipient.parse(input.recipient.data);
+  const enrolled = appleEnrollment.parse(record);
+  const channel = recipient.release_channel;
+  if (channel !== enrolled.release_channel || channel !== recipient.signal_feedback.release_channel
+    || !(Date.parse(enrolled.last_seen_at) > now - 30 * 86400_000)) {
+    throw new Error("The iPhone is not enrolled for this release channel.");
+  }
+  const bundle = channel === "preview" ? "systems.suncoast.internal.preview" : "systems.suncoast.internal";
+  return {
+    ...input,
+    recipient: { ...input.recipient, data: {
+      apns_device_token: enrolled.apns_device_token,
+      apns_bundle_id: bundle,
+      apns_environment: "production",
+    } },
+    message: { ...input.message, data: {
+      signal_feedback: { ...recipient.signal_feedback, version: 1 },
+    } },
+    options: { ...input.options, apns_category: "SUNCOAST_SIGNAL_FEEDBACK" },
+  };
+}
+
+async function resolveNativeAppleFeedback(input: DeliveryRequest): Promise<DeliveryRequest> {
+  const { native_installation_id: id } = nativeRecipient.parse(input.recipient.data);
+  const authorization = await vaultValue("secret/data/directus/platform-native-push-reader", "value");
+  const query = new URLSearchParams({ fields: "provider,apns_device_token,release_channel,last_seen_at" });
+  const response = await httpJson<{ data: unknown }>(
+    `${config.directusBaseUrl}/items/platform_native_push_installations/${id}?${query}`,
+    { headers: { authorization: `Bearer ${authorization}` }, timeoutMs: config.requestTimeoutMs },
+  );
+  if (response.statusCode !== 200) throw new Error("The iPhone enrollment could not be read.");
+  return nativeAppleFeedback(input, response.payload?.data);
 }
 
 export function buildApnsRequest(input: DeliveryRequest, allowedBundleIds: string[]) {
@@ -133,11 +192,14 @@ export async function executeApnsDelivery(
   const base = { channel: input.channel, provider_key: providerKey };
   let request: ReturnType<typeof buildApnsRequest>;
   try {
-    request = buildApnsRequest(input, config.apnsBundleIds);
-  } catch (error) {
+    const delivery = asRecord(input.recipient.data)?.native_installation_id
+      ? await resolveNativeAppleFeedback(input)
+      : input;
+    request = buildApnsRequest(delivery, config.apnsBundleIds);
+  } catch {
     return {
       ...base, ok: false, status: "failed", response_json: { notification_request_id: notificationRequestId },
-      error_message: error instanceof Error ? error.message : "Invalid APNs request."
+      error_message: "The iPhone enrollment or APNs request could not be validated."
     };
   }
 

@@ -58,6 +58,8 @@ spec:
               path "secret/data/platform-notification-fcm-preview-service-account" { capabilities = ["read"] }
               path "secret/data/platform-notification-fcm-production-service-account" { capabilities = ["read"] }
 
+              path "secret/data/platform-notification-apns-team-id" { capabilities = ["read"] }
+              path "secret/data/platform-notification-apns-key-id" { capabilities = ["read"] }
               path "secret/data/platform-notification-apns-private-key" {
                 capabilities = ["read"]
               }
@@ -240,6 +242,8 @@ spec:
               value: "8080"
             - name: EXECUTOR_MODE
               value: "provider"
+            - name: APNS_BUNDLE_IDS
+              value: "systems.suncoast.internal.preview,systems.suncoast.internal"
             - name: AUTH_REQUIRED
               value: "true"
             - name: PLATFORM_NOTIFICATION_SERVICE_URL
