@@ -17,6 +17,9 @@ const request = {
 
 test("uses the Firebase provider for an opaque native installation without a token in the delivery", () => {
   assert.equal(deliveryProviderKey(request), "fcm:mobile_push");
+  const apple = structuredClone(request);
+  apple.recipient.data.native_push_provider = "apns";
+  assert.equal(deliveryProviderKey(apple), "apns:mobile_push");
   assert.equal(fcmFeedbackData(request).action.topic_id, "42");
   assert.equal(deliveryProviderKey({ ...request, provider_key: "apns:mobile_push" }), "apns:mobile_push");
 });

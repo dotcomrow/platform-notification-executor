@@ -39,8 +39,11 @@ const DEFAULT_PROVIDER_KEYS: Partial<Record<NotificationChannel, string>> = {
 };
 
 export function deliveryProviderKey(input: DeliveryRequest): string {
-  if (input.channel === "mobile_push" && asRecord(input.recipient.data)?.native_installation_id
-      && (!input.provider_key || input.provider_key === "mobile_push")) return "fcm:mobile_push";
+  const recipient = asRecord(input.recipient.data);
+  if (input.channel === "mobile_push" && recipient?.native_installation_id
+      && (!input.provider_key || input.provider_key === "mobile_push")) {
+    return recipient.native_push_provider === "apns" ? "apns:mobile_push" : "fcm:mobile_push";
+  }
   return input.provider_key || DEFAULT_PROVIDER_KEYS[input.channel] || `${input.channel}:default`;
 }
 
