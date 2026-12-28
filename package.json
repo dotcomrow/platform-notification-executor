@@ -1,6 +1,7 @@
 {
   "name": "platform-notification-executor",
   "version": "1.0.0",
+  "license": "AGPL-3.0-only",
   "description": "Internal delivery executor for notification channels orchestrated by NiFi",
   "type": "module",
   "scripts": {
